@@ -52,13 +52,13 @@ $2 == "Sample_ID" {
 
 
 
-SIF=/boston-common/tools/sapio-sequencingfiles/sapio-sequencingfiles-1.0.0.sif
+SIF=/boston/common/sapio/sapio-sequencingfiles/registry.gitlab.com-genomedx-labautomation-sapio-sequencingfiles-main-1.0.0.sif
 
 # Create job file. Interactive demux-runner wizard.
-JOB_FILE=$( singularity exec -B /boston/nsc $SIF \
+JOB_FILE=$( singularity exec -B /boston/nsc-prod $SIF \
         demux-runner \
             init-job \
-            --defaults-json /boston/nsc/scripts/qc-delivery-pipeline/redemultiplexing/demux-runner-defaults-ullevaal.json \
+            --defaults-json /boston/nsc-prod/scripts/qc-delivery-pipeline/redemultiplexing/demux-runner-defaults-ali.json \
             "$RUN" | jq -r '.job_file' )
 
 # Run the submit command. At the moment, the submission is not actually working.
@@ -71,7 +71,7 @@ then
     echo "1. Edit sample sheet in directory of SLURM script if necessary."
     echo "2. Submit from RUN FOLDER:"
     
-    SCRIPT_PATH=$( singularity exec -B /boston/nsc $SIF \
+    SCRIPT_PATH=$( singularity exec -B /boston/nsc-prod $SIF \
         demux-runner \
             submit \
             $JOB_FILE | awk '/Wrote SLURM script/ {print $NF;}')
