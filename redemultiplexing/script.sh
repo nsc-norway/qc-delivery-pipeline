@@ -20,7 +20,7 @@ awk -F, '
 BEGIN { OFS="," }
 
 # Enter BCLConvert_Data section
-/^\[BCLConvert_Data\][,]*$/ {
+/^\[BCLConvert_Data\][,]*\r?$/ {
     in_data=1
     print
     next
@@ -35,17 +35,18 @@ in_data && /^\[/ { exit }
 # Skip empty lines
 /^[[:space:]]*$/ { next }
 
-# Update column header
-$2 == "Sample_ID" {
-    $2 = "Sample_ID" OFS "Sample_Project"
+# Locate Sample_ID in column 1 (MiSeq) or 2 and update the header
+$1 == "Sample_ID" || $2 == "Sample_ID" {
+    sample_id_col = ($1 == "Sample_ID" ? 1 : 2)
+    $sample_id_col = "Sample_ID" OFS "Sample_Project"
     print
     next
 }
 
 # Split Sample_ID into exactly three parts
 {
-    split($2, parts, "_")
-    $2 = parts[2] OFS parts[1]
+    split($sample_id_col, parts, "_")
+    $sample_id_col = parts[2] OFS parts[1]
     print
 }
 ' "$RUN/SampleSheet.csv" > "$RUN/${RUN_ID:0:4}-${RUN_ID:4:2}-${RUN_ID:6:2}_SampleSheet_NSC_AllLanes.csv"
