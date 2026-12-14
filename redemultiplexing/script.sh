@@ -20,7 +20,7 @@ awk -F, '
 BEGIN { OFS="," }
 
 # Enter BCLConvert_Data section
-/^\[BCLConvert_Data\]$/ {
+/^\[BCLConvert_Data\][,]*$/ {
     in_data=1
     print
     next
