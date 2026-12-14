@@ -51,29 +51,58 @@ $2 == "Sample_ID" {
 ' "$RUN/SampleSheet.csv" > "$RUN/${RUN_ID:0:4}-${RUN_ID:4:2}-${RUN_ID:6:2}_SampleSheet_NSC_AllLanes.csv"
 
 
-
 SIF=/boston/common/sapio/sapio-sequencingfiles/registry.gitlab.com-genomedx-labautomation-sapio-sequencingfiles-main-1.0.0.sif
 
-# Create job file. Interactive demux-runner wizard.
-JOB_FILE=$( singularity exec -B /boston/nsc-prod $SIF \
+MAKE_ANALYSIS_COMMAND=(
+    singularity exec -B /boston/nsc-prod $SIF \
         demux-runner \
             init-job \
             --defaults-json /boston/nsc-prod/scripts/qc-delivery-pipeline/redemultiplexing/demux-runner-defaults-ali.json \
-            "$RUN" | jq -r '.job_file' )
+            "$RUN"
+)
+
+printf "Running demux-runner init-job:\n> "
+printf '%q ' "${MAKE_ANALYSIS_COMMAND[@]}"
+echo ""
+
+JSON=$("${MAKE_ANALYSIS_COMMAND[@]}")
+
+echo "JSON:"
+echo "$JSON"
+
+
+# Create job file. Interactive demux-runner wizard.
+JOB_FILE=$( echo $JSON | jq -r '.job_file' )
 
 # Run the submit command. At the moment, the submission is not actually working.
 # We just want to generate the analysis directory, script and sample sheet. Then the
 # submission is done manually after the sample sheet has been edited by the user.
-if [ ! -z "$JOB_FILE" ]
+if [ -n "$JOB_FILE" ]
 then
     echo "Creating analysis directory..."
-    echo ""
-    echo "1. Edit sample sheet in directory of SLURM script if necessary."
-    echo "2. Submit from RUN FOLDER:"
-    
-    SCRIPT_PATH=$( singularity exec -B /boston/nsc-prod $SIF \
+
+    OUTPUT_COMMAND=(singularity exec -B /boston/nsc-prod "$SIF" \
         demux-runner \
             submit \
-            $JOB_FILE | awk '/Wrote SLURM script/ {print $NF;}')
-    echo "   cd $RUN_PATH && sbatch $( realpath -s --relative-to=$RUN_PATH $SCRIPT_PATH )"
+            "$JOB_FILE")
+
+    printf "Running demux-runner submit:\n> "
+    printf '%q ' "${OUTPUT_COMMAND[@]}"
+    echo ""
+    EXIT_CODE=0
+    OUTPUT=$("${OUTPUT_COMMAND[@]}" 2>&1) || EXIT_CODE=$?
+
+    if [[ "$OUTPUT" == *"Wrote SLURM script"* ]]
+    then
+        SCRIPT_PATH=$(echo "$OUTPUT" | awk '/Wrote SLURM script/ {print $NF;}')
+
+        echo ""
+        echo "1. Edit sample sheet in directory of SLURM script if necessary."
+        echo "2. Submit from RUN FOLDER:"
+        echo "   cd $RUN_PATH && sbatch $(realpath -s --relative-to="$RUN_PATH" "$SCRIPT_PATH")"
+    else
+        echo "Command exit code: $EXIT_CODE"
+        echo "Command output:"
+        echo "$OUTPUT"
+    fi
 fi
