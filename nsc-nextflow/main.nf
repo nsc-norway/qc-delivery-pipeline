@@ -44,10 +44,11 @@ workflow QC_DELIVERY_PIPELINE {
     }
 
     // Sample sheet is usually copied to Reports/ by BCL Convert, but in case of NovaSeq X onboard analysis, 
-    // it can instead be found directly in the BCLConvert directory (next to fastqc outputs).
+    // it can instead be found directly in the Data directory. Prefer the one in Data over Data/BCLConvert,
+    // because it hasn't been doctored by sample auto-detection.
     def sampleSheet = file("${bclConvertFastqDir}/Reports/SampleSheet.csv")
     if (!sampleSheet.exists()) {
-        sampleSheet = file("${params.analysisDir}/Data/BCLConvert/SampleSheet.csv")
+        sampleSheet = file("${params.analysisDir}/Data/SampleSheet.csv")
     }
     def analysisId = file(params.analysisDir).name
 
